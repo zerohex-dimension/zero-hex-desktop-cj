@@ -235,6 +235,13 @@ open class AppWindow {
       onKey(Int32(w))
       return result
     }
+    if (m == WM_SYSKEYDOWN) {
+      // Alt 组合键走 SYSKEYDOWN；未消费时交回系统（如 Alt+F4）
+      if (onSysKey(Int32(w))) {
+        return result
+      }
+      return unsafe { DefWindowProcW(hwnd, m, w, l) }
+    }
     if (m == WM_CHAR) {
       onChar(UInt32(w))
       return result
@@ -368,6 +375,7 @@ open class AppWindow {
   public open func onRightUp(cx: Int32, cy: Int32): Unit {}
   public open func onWheel(delta: Int32): Unit {}
   public open func onKey(vk: Int32): Unit {}
+  public open func onSysKey(vk: Int32): Bool { return false }
   public open func onChar(ch: UInt32): Unit {}
   public open func onTimer(id: UIntNative): Unit {}
   public open func onHotkey(id: Int32): Unit {}

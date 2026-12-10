@@ -10,7 +10,7 @@ mkdir -p "$OUT_DIR"
 
 cjc.exe -O2 -o "$OUT_DIR/zerohex.exe" \
   src/win.cj src/gfx.cj src/app.cj src/db.cj src/system.cj src/clip.cj \
-  src/ui_widgets.cj src/ui_dialog.cj src/ui_quickbar.cj src/ui_desk.cj src/ui_settings.cj src/ui_clip.cj src/ui_rules.cj \
+  src/ui_widgets.cj src/ui_dialog.cj src/ui_quickbar.cj src/ui_desk.cj src/ui_settings.cj src/ui_clip.cj src/ui_rules.cj src/ui_hotkeys.cj \
   src/main.cj \
   --link-options "C:\Windows\System32\user32.dll C:\Windows\System32\gdi32.dll C:\Windows\System32\gdiplus.dll C:\Windows\System32\shell32.dll C:\Windows\System32\advapi32.dll C:\Windows\System32\ole32.dll C:\Windows\System32\comdlg32.dll C:\Windows\System32\imm32.dll C:\Windows\System32\winsqlite3.dll /SUBSYSTEM:WINDOWS"
 

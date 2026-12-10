@@ -23,19 +23,22 @@ class TrayHost <: AppWindow {
   var settings: SettingsWindow
   var clip: ClipService
   var clipPanel: ClipPanel
+  var st: Storage
   var icon: CPointer<Unit> = CPointer<Unit>()
   var added: Bool = false
   var hotOn1: Bool = false
   var hotOn2: Bool = false
+  var customHk: ArrayList<AppHotkey> = ArrayList<AppHotkey>()
   var taskbarMsg: UInt32 = 0
 
-  init(qb: QuickBar, desk: DeskWindow, settings: SettingsWindow, clip: ClipService, clipPanel: ClipPanel) {
+  init(qb: QuickBar, desk: DeskWindow, settings: SettingsWindow, clip: ClipService, clipPanel: ClipPanel, st: Storage) {
     super()
     this.qb = qb
     this.desk = desk
     this.settings = settings
     this.clip = clip
     this.clipPanel = clipPanel
+    this.st = st
   }
 
   func install(): Bool {
@@ -122,7 +125,63 @@ class TrayHost <: AppWindow {
       if (clip.enabled()) {
         clipPanel.toggleAtCursor()
       }
+    } else if (id >= 100) {
+      let idx = Int64(id - 100)
+      if (idx >= 0 && idx < Int64(customHk.size)) {
+        let hk = customHk[idx]
+        let err = openTarget(hk.target)
+        if (!err.isEmpty()) {
+          logLine("custom hotkey open failed: ${err}")
+          showError("快捷键「${hk.name}」启动失败：\n${hk.target}\n请检查目标是否已被移动或删除。")
+        } else {
+          logLine("custom hotkey fired: ${hk.spec} -> ${hk.target}")
+        }
+      }
     }
+  }
+
+  /* ---------- 自定义快捷键（id 100 起，按列表顺序注册） ---------- */
+
+  func unregisterCustom(): Unit {
+    var i: Int32 = 0
+    while (i < Int32(customHk.size)) {
+      unsafe { UnregisterHotKey(hwnd, 100 + i) }
+      i++
+    }
+  }
+
+  public func reloadCustomHotkeys(): Unit {
+    unregisterCustom()
+    customHk = st.hotkeys()
+    var i: Int32 = 0
+    for (h in customHk) {
+      let hk = parseHotkey(h.spec)
+      if (hk >= 0) {
+        let ok = unsafe {
+          RegisterHotKey(hwnd, 100 + i, UInt32((hk >> 32) & 0xFF), UInt32(hk & 0xFFFF))
+        } != 0
+        if (!ok) {
+          logLine("custom hotkey register failed: ${h.spec} (${h.name}) err=${unsafe { GetLastError() }}")
+        }
+      } else {
+        logLine("custom hotkey parse failed: ${h.spec} (${h.name})")
+      }
+      i++
+    }
+  }
+
+  /** 打开快捷键管理：管理期间暂停全部热键，关闭后统一重新注册 */
+  public func openHotkeyManager(): Unit {
+    unsafe { UnregisterHotKey(hwnd, 1) }
+    unsafe { UnregisterHotKey(hwnd, 2) }
+    unregisterCustom()
+    let d = HotkeyDlg(st)
+    if (d.createDlg(620, 580)) {
+      runDialog(d)
+    }
+    bindHotkey(1, st.setting("quickbar.hotkey", "CTRL+ALT+H"))
+    bindHotkey(2, st.setting("clip.hotkey", "CTRL+ALT+V"))
+    reloadCustomHotkeys()
   }
 
   public override func onAppMessage(m: UInt32, w: UIntNative, l: IntNative): Bool {
@@ -160,6 +219,7 @@ class TrayHost <: AppWindow {
     }
     items.add(menuSpec(3, label))
     items.add(menuSpec(5, "剪贴板历史"))
+    items.add(menuSpec(7, "快捷键管理"))
     items.add(menuSep())
     items.add(menuSpec(6, "关于 ${APP_TITLE}"))
     items.add(menuSpec(4, "退出系统"))
@@ -180,6 +240,8 @@ class TrayHost <: AppWindow {
       }
     } else if (cmd == 5) {
       clipPanel.toggleAtCursor()
+    } else if (cmd == 7) {
+      openHotkeyManager()
     } else if (cmd == 6) {
       showAbout()
     } else if (cmd == 4) {
@@ -210,6 +272,7 @@ class TrayHost <: AppWindow {
       unsafe { UnregisterHotKey(hwnd, 2) }
       hotOn2 = false
     }
+    unregisterCustom()
     unsafe { RemoveClipboardFormatListener(hwnd) }
     if (!icon.isNull()) {
       unsafe { DestroyIcon(icon) }
@@ -277,6 +340,10 @@ class AppHooks <: SettingsHooks {
     }
   }
 
+  public func manageHotkeys(): Unit {
+    tray.openHotkeyManager()
+  }
+
   public func previewBarAlpha(a: Float64): Unit {
     qb.previewAlpha(a)
   }
@@ -340,7 +407,7 @@ main(args: Array<String>): Int64 {
   let settings = SettingsWindow(st, deskSvc)
   let clipSvc = ClipService(st)
   let clipPanel = ClipPanel(st, clipSvc)
-  let tray = TrayHost(qb, desk, settings, clipSvc, clipPanel)
+  let tray = TrayHost(qb, desk, settings, clipSvc, clipPanel, st)
   if (!tray.install()) {
     logLine("tray host create failed")
   }
@@ -364,7 +431,8 @@ main(args: Array<String>): Int64 {
   }
   tray.bindHotkey(1, st.setting("quickbar.hotkey", "CTRL+ALT+H"))
   tray.bindHotkey(2, st.setting("clip.hotkey", "CTRL+ALT+V"))
-  logLine("ready hidden=${hidden} hotkey=${st.setting("quickbar.hotkey", "CTRL+ALT+H")} clip=${st.setting("clip.hotkey", "CTRL+ALT+V")}")
+  tray.reloadCustomHotkeys()
+  logLine("ready hidden=${hidden} hotkey=${st.setting("quickbar.hotkey", "CTRL+ALT+H")} clip=${st.setting("clip.hotkey", "CTRL+ALT+V")} custom=${st.hotkeys().size}")
 
   var msg = MSG()
   while (true) {

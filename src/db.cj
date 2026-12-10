@@ -24,6 +24,13 @@ class AppCategory {
   }
 }
 
+class AppHotkey {
+  var id: Int64 = 0
+  var name: String = ""
+  var spec: String = ""
+  var target: String = ""
+}
+
 class ClipEntry {
   var id: Int64 = 0
   var kind: String = "text"
@@ -180,6 +187,7 @@ class Storage {
     db.exec("CREATE TABLE IF NOT EXISTS clip_snippet (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, content TEXT NOT NULL, create_time TEXT NOT NULL DEFAULT (datetime('now')))")
     db.exec("CREATE TABLE IF NOT EXISTS desk_batch (id INTEGER PRIMARY KEY AUTOINCREMENT, create_time TEXT NOT NULL)")
     db.exec("CREATE TABLE IF NOT EXISTS desk_move (id INTEGER PRIMARY KEY AUTOINCREMENT, batch INTEGER NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL)")
+    db.exec("CREATE TABLE IF NOT EXISTS app_hotkey (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, spec TEXT NOT NULL, target TEXT NOT NULL, create_time TEXT NOT NULL DEFAULT (datetime('now')))")
   }
 
   /** 幂等迁移：列已存在时跳过，避免每次启动刷 sql error 日志 */
@@ -364,6 +372,36 @@ class Storage {
   func deleteCategory(id: Int64): Unit {
     db.exec("UPDATE app_shortcut SET category_id=NULL WHERE category_id=${id}")
     db.exec("DELETE FROM app_category WHERE id=${id}")
+  }
+
+  /* ---------- 自定义快捷键 ---------- */
+
+  func hotkeys(): ArrayList<AppHotkey> {
+    let list = ArrayList<AppHotkey>()
+    let s = db.stmt("SELECT id,name,spec,target FROM app_hotkey ORDER BY id")
+    while (s.step()) {
+      let h = AppHotkey()
+      h.id = s.int(0)
+      h.name = s.text(1)
+      h.spec = s.text(2)
+      h.target = s.text(3)
+      list.add(h)
+    }
+    s.close()
+    return list
+  }
+
+  func addHotkey(name: String, spec: String, target: String): Int64 {
+    db.exec("INSERT INTO app_hotkey(name,spec,target,create_time) VALUES(${q(name)},${q(spec)},${q(target)},datetime('now'))")
+    return db.lastId()
+  }
+
+  func updateHotkey(id: Int64, name: String, spec: String, target: String): Unit {
+    db.exec("UPDATE app_hotkey SET name=${q(name)}, spec=${q(spec)}, target=${q(target)} WHERE id=${id}")
+  }
+
+  func deleteHotkey(id: Int64): Unit {
+    db.exec("DELETE FROM app_hotkey WHERE id=${id}")
   }
 
   /* ---------- 剪贴板历史 ---------- */

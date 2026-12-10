@@ -15,6 +15,7 @@ interface SettingsHooks {
   func applyClipHotkey(spec: String): Unit
   func applyTheme(name: String): Unit
   func applyBackgroundImage(path: String): Unit
+  func manageHotkeys(): Unit
 }
 
 func themeLabel(name: String): String {
@@ -41,6 +42,7 @@ class NoopSettingsHooks <: SettingsHooks {
   public func applyClipHotkey(spec: String): Unit {}
   public func applyTheme(name: String): Unit {}
   public func applyBackgroundImage(path: String): Unit {}
+  public func manageHotkeys(): Unit {}
 }
 
 class SettingsWindow <: AppWindow {
@@ -103,6 +105,7 @@ class SettingsWindow <: AppWindow {
   var cEnabledR: Rect = Rect(0, 0, 0, 0)
   var hotkeyR: Rect = Rect(0, 0, 0, 0)
   var hotkeyResetR: Rect = Rect(0, 0, 0, 0)
+  var manageHotkeyR: Rect = Rect(0, 0, 0, 0)
   var resetGeomR: Rect = Rect(0, 0, 0, 0)
   var barSliderR: Rect = Rect(0, 0, 0, 0)
   var autoStartR: Rect = Rect(0, 0, 0, 0)
@@ -276,6 +279,9 @@ class SettingsWindow <: AppWindow {
     hotkeyResetR = Rect(hotkeyR.x + hotkeyR.w + 8, 154, 56, 30)
     drawButton(p, hotkeyResetR.x, hotkeyResetR.y, hotkeyResetR.w, hotkeyResetR.h, "重置",
       BTN_CARD, hoverId == 12, true)
+    manageHotkeyR = Rect(hotkeyResetR.x + hotkeyResetR.w + 8, 154, 106, 30)
+    drawButton(p, manageHotkeyR.x, manageHotkeyR.y, manageHotkeyR.w, manageHotkeyR.h, "快捷键管理…",
+      BTN_CARD, hoverId == 13, true)
     drawWrapped(p, "点击输入框后直接按下快捷键组合；主键支持 字母/数字/F1-F12/空格",
       fieldX(), 188, w - fieldX() - 18, 11, C_TEXT3, 0, 2, 20)
 
@@ -473,6 +479,7 @@ class SettingsWindow <: AppWindow {
       if (cEnabledR.contains(cx, cy)) { return 10 }
       if (hotkeyR.contains(cx, cy)) { return 11 }
       if (hotkeyResetR.contains(cx, cy)) { return 12 }
+      if (manageHotkeyR.contains(cx, cy)) { return 13 }
       if (resetGeomR.contains(cx, cy)) { return 15 }
       if (Rect(barSliderR.x - 4, barSliderR.y, barSliderR.w + 8, barSliderR.h).contains(cx, cy)) { return 16 }
     } else {
@@ -576,6 +583,7 @@ class SettingsWindow <: AppWindow {
   }
 
   public override func onUp(cx: Int32, cy: Int32): Unit {
+
     if (movingWin) {
       movingWin = false
       repaint()
@@ -620,6 +628,9 @@ class SettingsWindow <: AppWindow {
     } else if (id == 12) {
       hotkey = "CTRL+ALT+H"
       hotkeyError = false
+      repaint()
+    } else if (id == 13) {
+      hooks.manageHotkeys()
       repaint()
     } else if (id == 15) {
       hooks.resetBarGeometry()
@@ -795,30 +806,15 @@ class SettingsWindow <: AppWindow {
   /* ---------- 键盘 ---------- */
 
   func hotkeyMods(): Int64 {
-    var m: Int64 = 0
-    if ((Int64(unsafe { GetKeyState(0x11) }) & 0x8000) != 0) { m |= 2 }
-    if ((Int64(unsafe { GetKeyState(0x12) }) & 0x8000) != 0) { m |= 1 }
-    if ((Int64(unsafe { GetKeyState(0x10) }) & 0x8000) != 0) { m |= 4 }
-    if ((Int64(unsafe { GetKeyState(0x5B) }) & 0x8000) != 0 || (Int64(unsafe { GetKeyState(0x5C) }) & 0x8000) != 0) { m |= 8 }
-    return m
+    return hkMods()
   }
 
   func captureHotkey(vk: Int32, isClip: Bool): Unit {
     if (vk == 0x10 || vk == 0x11 || vk == 0x12 || vk == 0x5B || vk == 0x5C || vk == 0x5D) {
       return
     }
-    var keyName = ""
-    if (vk == 0x20) {
-      keyName = "SPACE"
-    } else if (vk >= 0x30 && vk <= 0x39) {
-      let digits = "0123456789"
-      keyName = digits[Int64(vk - 0x30)].toString()
-    } else if (vk >= 0x41 && vk <= 0x5A) {
-      let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-      keyName = letters[Int64(vk - 0x41)].toString()
-    } else if (vk >= 0x70 && vk <= 0x7B) {
-      keyName = "F${vk - 0x70 + 1}"
-    } else {
+    let keyName = hkKeyName(vk)
+    if (keyName.isEmpty()) {
       return
     }
     let m = hotkeyMods()
@@ -831,11 +827,7 @@ class SettingsWindow <: AppWindow {
       repaint()
       return
     }
-    var spec = ""
-    if ((m & 2) != 0) { spec += "CTRL+" }
-    if ((m & 1) != 0) { spec += "ALT+" }
-    if ((m & 4) != 0) { spec += "SHIFT+" }
-    if ((m & 8) != 0) { spec += "WIN+" }
+    let spec = hkModSpec(m)
     if (isClip) {
       clipHotkey = spec + keyName
       clipHotkeyError = false
@@ -844,6 +836,18 @@ class SettingsWindow <: AppWindow {
       hotkeyError = false
     }
     repaint()
+  }
+
+  public override func onSysKey(vk: Int32): Bool {
+    if (hotkeyFocus) {
+      captureHotkey(vk, false)
+      return true
+    }
+    if (clipHotkeyFocus) {
+      captureHotkey(vk, true)
+      return true
+    }
+    return false
   }
 
   public override func onKey(vk: Int32): Unit {
@@ -989,6 +993,16 @@ class SettingsWindow <: AppWindow {
     if (clipEnabled && clipHotkey == hotkey) {
       showInfo("快捷键冲突", "剪贴板历史与快捷界面不能使用同一个快捷键")
       return
+    }
+    for (hk in st.hotkeys()) {
+      if (sameHotkey(hotkey, hk.spec)) {
+        showInfo("快捷键冲突", "「显示/隐藏快捷键」与自定义快捷键「${hk.name}」（${hk.spec}）冲突，请先修改其中一项")
+        return
+      }
+      if (clipEnabled && sameHotkey(clipHotkey, hk.spec)) {
+        showInfo("快捷键冲突", "剪贴板历史快捷键与自定义快捷键「${hk.name}」（${hk.spec}）冲突，请先修改其中一项")
+        return
+      }
     }
     let newlyEnabled = deskEnabled && !persistedDeskEnabled
     if (newlyEnabled) {

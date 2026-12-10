@@ -628,6 +628,68 @@ func mainVk(t: String): Int64 {
   return -1
 }
 
+/** 当前按下的修饰键位掩码（对应 RegisterHotKey 的 MOD_ALT/CONTROL/SHIFT/WIN） */
+func hkMods(): Int64 {
+  var m: Int64 = 0
+  if ((Int64(unsafe { GetKeyState(0x11) }) & 0x8000) != 0) { m |= 2 }
+  if ((Int64(unsafe { GetKeyState(0x12) }) & 0x8000) != 0) { m |= 1 }
+  if ((Int64(unsafe { GetKeyState(0x10) }) & 0x8000) != 0) { m |= 4 }
+  if ((Int64(unsafe { GetKeyState(0x5B) }) & 0x8000) != 0 || (Int64(unsafe { GetKeyState(0x5C) }) & 0x8000) != 0) { m |= 8 }
+  return m
+}
+
+/** 主键名称（与 parseHotkey 的解析对应）；不支持返回空串 */
+func hkKeyName(vk: Int32): String {
+  if (vk == 0x20) {
+    return "SPACE"
+  }
+  if (vk >= 0x30 && vk <= 0x39) {
+    // VK 码与 ASCII 一致；注意 String 下标返回字节，必须先转 Rune
+    return Rune(UInt32(vk)).toString()
+  }
+  if (vk >= 0x41 && vk <= 0x5A) {
+    return Rune(UInt32(vk)).toString()
+  }
+  if (vk >= 0x70 && vk <= 0x7B) {
+    return "F${vk - 0x70 + 1}"
+  }
+  return ""
+}
+
+/** 修饰键部分文本，如 "CTRL+ALT+"（按固定顺序） */
+func hkModSpec(m: Int64): String {
+  var spec = ""
+  if ((m & 2) != 0) { spec += "CTRL+" }
+  if ((m & 1) != 0) { spec += "ALT+" }
+  if ((m & 4) != 0) { spec += "SHIFT+" }
+  if ((m & 8) != 0) { spec += "WIN+" }
+  return spec
+}
+
+/** 两个快捷键文本是否表示同一组合 */
+func sameHotkey(a: String, b: String): Bool {
+  let pa = parseHotkey(a)
+  return pa >= 0 && pa == parseHotkey(b)
+}
+
+/** 在 owner 上试注册一次并立即注销；false 表示组合已被其他程序占用 */
+func hotkeyFree(owner: CPointer<Unit>, spec: String): Bool {
+  let hk = parseHotkey(spec)
+  if (hk < 0) {
+    return false
+  }
+  let mods = UInt32((hk >> 32) & 0xFF)
+  let vk = UInt32(hk & 0xFFFF)
+  let ok = unsafe { RegisterHotKey(owner, 9100, mods, vk) } != 0
+  if (!ok) {
+    logLine("hotkeyFree deny: ${spec} mods=${mods} vk=${vk} err=${unsafe { GetLastError() }}")
+  }
+  if (ok) {
+    unsafe { UnregisterHotKey(owner, 9100) }
+  }
+  return ok
+}
+
 /* ==================== 桌面助手：文件收纳 ==================== */
 
 var DESK_GROUPS: Array<String> = ["文件夹", "文档", "图片", "音乐", "视频", "压缩包", "程序", "其他"]
