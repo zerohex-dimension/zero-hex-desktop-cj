@@ -287,7 +287,7 @@ func drawField(p: Painter, f: Field, x: Int32, y: Int32, w: Int32, hgt: Int32,
   let compW: Int32 = if (f.composing.isEmpty()) { 0 } else { p.measure(f.composing, FIELD_FONT, false) }
   p.text(pre, textX - f.scroll, baseY, 4000, FIELD_FONT + 8, FIELD_FONT, C_TEXT, false, 0, false)
   if (!f.composing.isEmpty()) {
-    p.text(f.composing, textX + preW - f.scroll, baseY, 4000, FIELD_FONT + 8, FIELD_FONT, C_ACCENT, false, 0, false)
+    p.text(f.composing, textX + preW - f.scroll, baseY, 4000, FIELD_FONT + 8, FIELD_FONT, C_ACCENT_TEXT, false, 0, false)
     p.fillRect(textX + preW - f.scroll, baseY + FIELD_FONT + 2, compW, 1, C_ACCENT)
   }
   if (!post.isEmpty()) {

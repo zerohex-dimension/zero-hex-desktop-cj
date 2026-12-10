@@ -496,7 +496,7 @@ class DeskWindow <: AppWindow {
       if (dragging && !tabDragging && hoverTab == Int32(i)) {
         p.fillRound(r.x, r.y, r.w, r.h, 4, C_ACCENT_SOFT)
         p.strokeRound(r.x, r.y, r.w, r.h, 4, C_ACCENT, 1)
-        p.text(label, r.x, r.y, r.w, r.h, 12, C_ACCENT, true, 1, true)
+        p.text(label, r.x, r.y, r.w, r.h, 12, C_ACCENT_TEXT, true, 1, true)
         tx += tw + 6
         i++
         continue
@@ -506,7 +506,7 @@ class DeskWindow <: AppWindow {
       } else if (!tabDragging && hoverTab == Int32(i)) {
         p.fillRound(r.x, r.y, r.w, r.h, 4, C_CARD_HOVER)
       }
-      p.text(label, r.x, r.y, r.w, r.h, 12, if (active) { C_ACCENT } else { C_TEXT2 }, active, 1, true)
+      p.text(label, r.x, r.y, r.w, r.h, 12, if (active) { C_ACCENT_TEXT } else { C_TEXT2 }, active, 1, true)
       tx += tw + 6
       i++
     }
@@ -892,7 +892,7 @@ class DeskWindow <: AppWindow {
     p.fillRound(gx + 3, gy + 5, gw, gh, 6, 0x40000000)
     p.fillRound(gx, gy, gw, gh, 6, argb(0xF0, THEME_BG_RGB))
     p.strokeRound(gx, gy, gw, gh, 6, C_ACCENT, 1)
-    p.text(label, gx, gy, gw, gh, 12, C_ACCENT, true, 1, true)
+    p.text(label, gx, gy, gw, gh, 12, C_ACCENT_TEXT, true, 1, true)
   }
 
   func paintGhost(p: Painter): Unit {

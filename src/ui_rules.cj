@@ -94,7 +94,7 @@ class RuleDlg <: DlgWindow {
       }
       drawCheckbox(p, 24, y + (rowH() - 18) / 2, r.enabled, false, "")
       p.text(ruleDesc(r), 54, y, w - 54 - 14, rowH(), 12,
-        if (i == sel) { C_ACCENT } else { C_TEXT }, false, 0, true)
+        if (i == sel) { C_ACCENT_TEXT } else { C_TEXT }, false, 0, true)
       y += rowH()
       i++
     }

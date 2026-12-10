@@ -633,7 +633,7 @@ class ClipPanel <: AppWindow {
       } else {
         p.fillRound(14, ry + 10, 26, 26, 6, C_ACCENT_SOFT)
         let glyph = if (e.kind == "files") { "夹" } else if (isSnip) { "段" } else { "文" }
-        p.text(glyph, 14, ry + 10, 26, 26, 12, C_ACCENT, true, 1, true)
+        p.text(glyph, 14, ry + 10, 26, 26, 12, C_ACCENT_TEXT, true, 1, true)
       }
       let rightPad: Int32 = if (canSnip) { 84 } else { 60 }
       let title = if (isSnip) { e.name } else { clipPreview(e) }

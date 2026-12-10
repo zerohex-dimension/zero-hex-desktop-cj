@@ -654,7 +654,7 @@ class QuickBar <: AppWindow {
       if (id == CHIP_PLUS) {
         p.fillRound(r.x, r.y, r.w, r.h, 4, if (hoverChip == idx) { C_ACCENT_SOFT } else { C_CARD })
         p.strokeRound(r.x, r.y, r.w, r.h, 4, C_STROKE, 1)
-        p.text("＋", r.x, r.y, r.w, r.h, font, C_ACCENT, false, 1, true)
+        p.text("＋", r.x, r.y, r.w, r.h, font, C_ACCENT_TEXT, false, 1, true)
       } else {
         if (active) {
           p.fillRound(r.x, r.y, r.w, r.h, 4, C_ACCENT_SOFT)
@@ -662,7 +662,7 @@ class QuickBar <: AppWindow {
           p.fillRound(r.x, r.y, r.w, r.h, 4, C_CARD_HOVER)
         }
         var tx = r.x + z(12.0)
-        let ink: UInt32 = if (active) { C_ACCENT } else { C_TEXT2 }
+        let ink: UInt32 = if (active) { C_ACCENT_TEXT } else { C_TEXT2 }
         if (linked) {
           drawFolder(p, tx, r.y + (hh - z(11.0)) / 2, z(11.0), ink)
           tx += z(15.0)

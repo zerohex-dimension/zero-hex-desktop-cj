@@ -463,7 +463,7 @@ class ListDlg <: DlgWindow {
         p.fillRound(r.x, r.y + 1, r.w, r.h - 2, 4, C_ACCENT_SOFT)
       }
       p.text(items[Int64(i)], r.x + 10, r.y, r.w - 20, r.h, 12,
-        if (i == selected) { C_ACCENT } else { C_TEXT }, false, 0, true)
+        if (i == selected) { C_ACCENT_TEXT } else { C_TEXT }, false, 0, true)
       y += rowH()
       i++
     }
