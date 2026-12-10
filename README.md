@@ -66,7 +66,9 @@
 - 快捷界面与桌面助手可分别调节背景不透明度。
 - 单实例运行；开机自启（注册表 `HKCU\…\Run`，移动程序后需重新保存一次）。
 - 支持启动参数 `--hidden`：本次启动不显示快捷界面。
-- 托盘菜单：打开设置、打开快捷界面、临时显示/隐藏桌面助手、剪贴板历史、退出系统。
+- 托盘菜单：打开设置、打开快捷界面、临时显示/隐藏桌面助手、剪贴板历史、关于、退出系统。
+- 程序图标：exe 文件图标与托盘图标均为内嵌的应用徽标（构建时把一个多尺寸 ICO 写入 exe 资源）。
+- 关于窗口：托盘菜单「关于」可查看版本、功能简介、数据目录、技术栈与开源协议。
 
 ---
 
@@ -102,7 +104,7 @@
 ### 环境要求
 
 - Windows 10 / 11 x64
-- 仓颉（Cangjie）SDK **1.0.5**（cjnative 工具链，提供 `cjc.exe` 与运行时 DLL）
+- 仓颉（Cangjie）SDK **1.2.1**（cjnative 工具链，提供 `cjc.exe` 与运行时 DLL）
 - Git Bash（执行构建脚本）
 
 ### 构建
@@ -118,7 +120,16 @@ bash tools/build.sh
 
 1. 用 `cjc -O2` 编译 `src/*.cj`，链接 `user32 / gdi32 / gdiplus / shell32 / advapi32 / ole32 / comdlg32 / imm32 / winsqlite3`，子系统为 Windows（无控制台窗口）；
 2. 输出 `build/zerohex.exe`；
-3. 把仓颉运行时 `runtime/lib/windows_x86_64_cjnative/*.dll` 复制到 `build/`。
+3. 把仓颉运行时 `runtime/lib/windows_x86_64_cjnative/*.dll` 复制到 `build/`；
+4. 通过 `tools/embed_icon.ps1` 把 `assets/zerohex.ico` 写入 exe 资源（图标组 id 1，文件图标与托盘图标共用）。
+
+应用图标源文件为 `assets/logo.png`；如需更新徽标，替换该图后执行一次：
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/gen_icon.ps1
+```
+
+它会自动抠掉四角白边并生成 16–256 共 9 个尺寸，输出 `assets/zerohex.ico`；之后正常构建即可。
 
 **注意**：`zerohex.exe` 正在运行时文件被占用会导致链接失败（`ld.lld: Permission denied`），构建前请先退出托盘中的程序。
 
@@ -148,7 +159,11 @@ bash tools/build.sh
 | `src/ui_dialog.cj` | 通用对话框（输入、确认、消息、选择列表） |
 | `src/ui_widgets.cj` | 自绘控件（按钮、滑块、复选框、图标） |
 | `src/main.cj` | 程序入口、托盘宿主、各组件组装与启动 |
+| `assets/logo.png` | 应用徽标源图 |
+| `assets/zerohex.ico` | 由 `tools/gen_icon.ps1` 生成的多尺寸图标（构建时嵌入 exe） |
 | `tools/build.sh` | 构建脚本 |
+| `tools/gen_icon.ps1` | 把 `assets/logo.png` 生成多尺寸 ICO |
+| `tools/embed_icon.ps1` | 用 Win32 UpdateResource 把 ICO 嵌入 exe（无需 rc.exe） |
 
 ---
 
@@ -159,3 +174,4 @@ bash tools/build.sh
 - **桌面助手里文件不见了**：收纳只是移动文件到托管目录，不会删除；可用「撤销上次收纳」或直接打开托管目录查看。
 - **剪贴板没有记录**：确认基础设置中「启用剪贴板历史」已勾选；部分密码管理器会主动标记内容不予记录，属于预期行为。
 - **构建时报 `Permission denied`**：先退出正在运行的 `zerohex.exe` 再构建。
+- **换图标后资源管理器仍显示旧图标**：Windows 有图标缓存，重命名一次 exe 或重启资源管理器即可刷新。

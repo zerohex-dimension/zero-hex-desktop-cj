@@ -161,6 +161,7 @@ class TrayHost <: AppWindow {
     items.add(menuSpec(3, label))
     items.add(menuSpec(5, "剪贴板历史"))
     items.add(menuSep())
+    items.add(menuSpec(6, "关于 ${APP_TITLE}"))
     items.add(menuSpec(4, "退出系统"))
     var sp = POINT2()
     unsafe { GetCursorPos(inout sp) }
@@ -179,6 +180,8 @@ class TrayHost <: AppWindow {
       }
     } else if (cmd == 5) {
       clipPanel.toggleAtCursor()
+    } else if (cmd == 6) {
+      showAbout()
     } else if (cmd == 4) {
       shutdown()
     }

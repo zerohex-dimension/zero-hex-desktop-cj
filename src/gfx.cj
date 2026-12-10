@@ -834,8 +834,15 @@ func roundPath(x: Int32, y: Int32, w: Int32, h: Int32, r0: Int32): CPointer<Unit
   }
   return p
 }
-/** 托盘图标：深蓝圆角底 + 亮蓝六边形（与 JavaFX 版一致），避免依赖 exe 资源图标 */
+/** 托盘图标：优先取 exe 内嵌的应用图标，未嵌入时回退到程序绘制 */
 func makeTrayIcon(): CPointer<Unit> {
+  let shared = resourceIcon()
+  if (!shared.isNull()) {
+    let copy = unsafe { CopyIcon(shared) }
+    if (!copy.isNull()) {
+      return copy
+    }
+  }
   let p = Painter(32, 32, 1.0)
   p.fillRound(1, 1, 30, 30, 10, 0xFF14161E)
   var path: CPointer<Unit> = CPointer<Unit>()

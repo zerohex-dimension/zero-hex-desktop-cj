@@ -418,6 +418,61 @@ func askConfirm(title: String, msg: String, okText: String): Bool {
   return d.confirmed
 }
 
+/* ==================== 关于 ==================== */
+
+class AboutDlg <: DlgWindow {
+  init() {
+    super()
+    this.title = "关于 ${APP_TITLE}"
+    this.okText = "确定"
+    this.hasCancel = false
+  }
+
+  func info(p: Painter, y: Int32, key: String, value: String): Unit {
+    p.text(key, 22, y, 92, 22, 12, C_TEXT3, false, 0, true)
+    p.text(value, 116, y, w - 138, 22, 12, C_TEXT2, false, 0, true)
+  }
+
+  public override func paintContent(p: Painter): Unit {
+    let ico = resourceIcon()
+    if (!ico.isNull()) {
+      p.icon(ico, 22, 52, 48)
+    } else {
+      let ai = appIcon()
+      if (!ai.isNull()) {
+        p.icon(ai, 22, 52, 48)
+      }
+    }
+    p.text(APP_TITLE, 84, 50, w - 106, 26, 16, C_TEXT, true, 0, true)
+    p.text("版本 ${APP_VERSION}", 84, 80, w - 106, 20, 11, C_TEXT2, false, 0, true)
+    drawWrapped(p, "一款用仓颉（Cangjie）打造的 Windows 桌面助手，集快捷启动、桌面文件收纳与剪贴板历史于一体。",
+      22, 114, w - 44, 11, C_TEXT2, 0, 2, 19)
+    p.fillRect(22, 158, w - 44, 1, C_HAIRLINE)
+    var y: Int32 = 170
+    info(p, y, "快捷界面", "Ctrl+Alt+H 呼出 · 分类磁贴 · 拼音首字母搜索")
+    y += 26
+    info(p, y, "剪贴板历史", "Ctrl+Alt+V 呼出 · 记录文本 / 图片 / 文件")
+    y += 26
+    info(p, y, "桌面助手", "桌面文件收纳 · 自动归类 · 一键撤销")
+    p.fillRect(22, y + 32, w - 44, 1, C_HAIRLINE)
+    var iy: Int32 = y + 44
+    info(p, iy, "数据目录", "%LOCALAPPDATA%\\ZeroHex")
+    iy += 24
+    info(p, iy, "技术栈", "Cangjie 1.2.1 · Win32 · GDI+ · SQLite")
+    iy += 24
+    info(p, iy, "开源协议", "Apache License 2.0")
+    p.text("© 2026 零进制", 22, h - 86, w - 44, 18, 10, C_TEXT3, false, 0, true)
+  }
+}
+
+func showAbout(): Unit {
+  let d = AboutDlg()
+  if (!d.createDlg(480, 430)) {
+    return
+  }
+  runDialog(d)
+}
+
 /* ==================== 列表选择 ==================== */
 
 class ListDlg <: DlgWindow {

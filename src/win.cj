@@ -146,6 +146,7 @@ foreign {
   func SetCursor(c: CPointer<Unit>): CPointer<Unit>
   func LoadCursorW(inst: CPointer<Unit>, name: UIntNative): CPointer<Unit>
   func LoadIconW(inst: CPointer<Unit>, name: UIntNative): CPointer<Unit>
+  func CopyIcon(icon: CPointer<Unit>): CPointer<Unit>
   func DestroyIcon(i: CPointer<Unit>): Int32
   func DrawIconEx(dc: CPointer<Unit>, x: Int32, y: Int32, icon: CPointer<Unit>, w: Int32, h: Int32, step: UInt32, brush: CPointer<Unit>, flags: UInt32): Int32
   func GetKeyState(vk: Int32): Int16

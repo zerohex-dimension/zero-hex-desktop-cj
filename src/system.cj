@@ -16,6 +16,9 @@ func dbFilePath(): String {
   return pathJoin(appDataDir(), "zero-hex.db")
 }
 
+const APP_TITLE: String = "零进制 快捷桌面"
+const APP_VERSION: String = "1.0.0"
+
 var INSTANCE_MUTEX: CPointer<Unit> = CPointer<Unit>()
 
 /** 已有实例返回 false（命名互斥体 ERROR_ALREADY_EXISTS=183） */
@@ -123,6 +126,12 @@ func appIcon(): CPointer<Unit> {
     return i
   }
   return unsafe { LoadIconW(CPointer<Unit>(), UIntNative(32512)) }
+}
+
+/** exe 内嵌的应用图标（资源 id 1）；未嵌入时返回空 */
+func resourceIcon(): CPointer<Unit> {
+  let inst = unsafe { GetModuleHandleW(CPointer<UInt16>()) }
+  return unsafe { LoadIconW(inst, UIntNative(1)) }
 }
 
 /* ==================== Shell 启动 ==================== */
