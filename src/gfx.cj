@@ -20,10 +20,10 @@ let THEME_LABELS: Array<String> = ["黑色", "白色", "红色", "蓝色", "绿�
 
 var THEME_NAME: String = "black"
 var THEME_BG_RGB: UInt32 = 0xA0A0A0
-var THEME_TITLE_RGB: UInt32 = 0x161616
+var THEME_TITLE_RGB: UInt32 = 0x242424
 
 var C_WIN_BG: UInt32 = 0xFFA0A0A0
-var C_TITLE_BG: UInt32 = 0xFF161616
+var C_TITLE_BG: UInt32 = 0xFF242424
 var C_TITLE_TEXT: UInt32 = 0xFFF5F5F5
 var C_TITLE_ICON: UInt32 = 0xB8FFFFFF
 var C_TITLE_HOVER: UInt32 = 0x2EFFFFFF
@@ -84,7 +84,7 @@ func themeSwatch(name: String): UInt32 {
   if (n == "purple") {
     return 0xFF5E38AC
   }
-  return 0xFF161616
+  return 0xFF242424
 }
 
 /** 切换主题：窗体底色取主题色浅调，标题栏取主题色深调，浅底上文字改用深色 */
@@ -200,9 +200,9 @@ func setTheme(name: String): Unit {
     C_ACCENT_SOFT = 0x266A3FC0
   } else {
     THEME_BG_RGB = 0xA0A0A0
-    THEME_TITLE_RGB = 0x161616
+    THEME_TITLE_RGB = 0x242424
     C_WIN_BG = 0xFFA0A0A0
-    C_TITLE_BG = 0xFF161616
+    C_TITLE_BG = 0xFF242424
     C_TEXT = 0xFF121212
     C_TEXT2 = 0xFF3A3A3A
     C_TEXT3 = 0xFF575757
